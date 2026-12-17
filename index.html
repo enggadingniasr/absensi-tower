@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Absensi Tower</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#060a1b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Absensi Tower">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+:root{--bg:#060a1b;--panel:#0e1527;--panel2:#121b30;--line:#1f2b45;--ink:#e8eef9;--mute:#7c8aa5;--green:#19c98b;--greenbg:#0c2c2a;--red:#ee5a67;--redbg:#2b1320;--yellow:#e8b72f;--blue:#4aa3ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 500px at 50% -10%,#0d1838 0%,var(--bg) 60%) fixed;color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line);background:#080d1f}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:8px;border:1px solid var(--green);background:var(--greenbg);display:grid;place-items:center;color:var(--green);font-weight:700}
+.brand b{display:block;font-size:15px;letter-spacing:.04em}
+.brand small{display:block;font-size:10px;color:var(--mute);letter-spacing:.12em}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill,button{font:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;letter-spacing:.04em}
+button:hover{border-color:var(--green)}
+.pill{cursor:default;display:inline-flex;align-items:center;gap:7px}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--red)}
+.pill.live{color:var(--green);border-color:#146b53;background:var(--greenbg)}
+.pill.live i{background:var(--green)}
+.pill.cnt{color:var(--red);border-color:#6b2433;background:var(--redbg)}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:22px 20px 50px}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{margin:0;font-size:22px;font-weight:700}
+h2{margin:0;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.1em}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 14px}
+.chip.on{color:var(--green);border-color:var(--green);background:var(--greenbg)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin-bottom:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tile.off{border-top:3px solid var(--red)}
+.tile.up{border-top:3px solid var(--green)}
+.th{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.th b{font-size:16px}
+.badge{font-size:10px;font-weight:700;padding:2px 9px;border-radius:5px;letter-spacing:.06em;color:var(--red);background:var(--redbg);border:1px solid #6b2433}
+.up .badge{color:var(--green);background:var(--greenbg);border-color:#146b53}
+.sig{display:flex;align-items:flex-end;gap:2px;font-size:11px;color:var(--mute)}
+.sig span{width:3px;background:#2a3753;border-radius:1px}
+.sig span.f{background:var(--green)}
+.who{font-size:11px;color:var(--mute);letter-spacing:.08em;margin-bottom:2px}
+.nm{font-size:15px;font-weight:600;min-height:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm.none{color:var(--mute);font-weight:400;font-style:italic}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.stat{border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:var(--panel2)}
+.stat small{display:block;font-size:10px;color:var(--mute);letter-spacing:.08em}
+.stat b{font-size:16px}
+.stat b.sm{font-size:13px}
+svg.spark{width:100%;height:30px;display:block}
+.cap{font-size:10px;color:var(--mute);letter-spacing:.08em;margin-top:4px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}
+th{font-size:11px;font-weight:600;color:var(--mute);letter-spacing:.1em;background:var(--panel2)}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#101a31}
+td.uid{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mute)}
+.tw{display:inline-block;padding:1px 9px;border-radius:5px;font-size:12px;font-weight:600;background:#12213f;color:var(--blue);border:1px solid #223a68}
+.muted{color:var(--mute);font-style:italic}
+td button{padding:2px 8px;font-size:11px;margin-left:8px}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+.sec{margin-top:28px}
+.profiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px}
+.prof{text-align:left;display:flex;gap:12px;align-items:center;padding:12px;border-radius:10px;background:var(--panel);color:var(--ink);letter-spacing:0;font-weight:400;font-size:14px}
+.prof b{display:block;font-weight:600}
+.prof small{display:block;color:var(--mute);font-size:12px}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--greenbg);color:var(--green);border:1px solid #146b53;flex:none}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0;width:min(640px,94vw);max-height:88vh}
+dialog::backdrop{background:rgba(2,5,15,.78)}
+.dh{display:flex;gap:14px;align-items:center;padding:18px;border-bottom:1px solid var(--line)}
+.dh .av{width:54px;height:54px;font-size:20px}
+.dh b{display:block;font-size:18px}
+.dh small{display:block;color:var(--mute);font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.dbody{padding:16px 18px;overflow:auto;max-height:55vh}
+.dbody table{min-width:0}
+.dbody h3{margin:0;font-size:17px}
+.df{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input{font:inherit;width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+label{display:block;font-size:11px;color:var(--mute);letter-spacing:.08em;margin:14px 0 4px}
+.danger{color:var(--red);border-color:#6b2433}
+.lnk{background:none;border:0;padding:0;color:var(--ink);font-weight:600;font-size:14px;letter-spacing:0;text-decoration:underline dotted;text-underline-offset:3px}
+.err{color:var(--red);font-size:12px;min-height:18px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><div class="logo">A</div><div><b>ABSENSI TOWER</b><small>RFID CHECK · 5 TOWERS</small></div></div>
+  <div class="actions">
+    <span class="pill" id="conn"><i></i><span id="connTxt">MENGHUBUNGKAN</span></span>
+    <span class="pill" id="sheetp"><i></i><span id="sheetTxt">SHEET: BELUM DIATUR</span></span>
+    <button id="broker" type="button">BROKER</button>
+    <button id="sheet" type="button">SHEET</button>
+    <button id="cfg" type="button">TOPIK</button>
+    <button id="csv" type="button">CSV</button>
+    <span class="pill cnt" id="cnt">0 SCAN HARI INI</span>
+  </div>
+</div>
+
+<main>
+  <div class="row"><h1>Ringkasan Tower</h1><div class="chips" id="chips" role="group" aria-label="Filter tower"></div></div>
+  <section class="tiles" id="tiles" aria-label="Status perangkat"></section>
+
+  <div class="row"><h2>RIWAYAT PEMBACAAN KARTU</h2><button id="clear" type="button">KOSONGKAN</button></div>
+  <div class="card wrap" style="padding:0">
+    <table>
+      <thead><tr><th>NAMA TAG RFID</th><th>RUANGAN / TOWER</th><th>WAKTU</th><th>UID KARTU</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty">Belum ada kartu yang dibaca. Tempelkan kartu ke pembaca di salah satu tower.</div>
+  </div>
+
+  <div class="row sec"><h2>KARTU TERDAFTAR</h2><button id="add" type="button">+ DAFTARKAN KARTU</button></div>
+  <div class="profiles" id="profiles"></div>
+  <div class="empty" id="noprof">Belum ada kartu terdaftar. Klik "Daftarkan kartu" atau "Beri nama" pada riwayat scan.</div>
+</main>
+<dialog id="dlg" aria-label="Profil kartu"></dialog>
+
+<script>
+const TOWERS = ['Alamanda','Bougenville','Chrysant','Dahlia','Emerald'];
+const COLORS = {Alamanda:'#19c98b',Bougenville:'#ee5a9a',Chrysant:'#e8b72f',Dahlia:'#a78bfa',Emerald:'#4aa3ff'};
+const STALE_MS = 90000;
+
+const get=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+
+let client=null;
+let bPort=get('bPort','8084'),bHost=get('bHost',''),bUser=get('bUser',''),bPass=get('bPass','');
+let sheetURL=get('sheetURL',''),sheetToken=get('sheetToken','');
+let prefix=get('prefix','absensi-tower-GANTI-INI'), names=get('names',{}), log=get('log',[]), filter='';
+const dev={}; TOWERS.forEach(t=>dev[t]={state:'offline',seen:0,rssi:null});
+
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const tz={timeZone:'Asia/Jakarta'};
+const fmtTime=ms=>new Date(ms).toLocaleString('id-ID',{...tz,day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+' WIB';
+const fmtHM=ms=>new Date(ms).toLocaleTimeString('id-ID',{...tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+const dayKey=ms=>new Date(ms).toLocaleDateString('id-ID',tz);
+const isOn=t=>dev[t].state==='online'&&Date.now()-dev[t].seen<STALE_MS;
+
+function spark(t){
+  const NS='http://www.w3.org/2000/svg', n=12, now=Date.now(), b=new Array(n).fill(0);
+  log.forEach(e=>{if(e.tower!==t)return;const h=Math.floor((now-e.t)/3600000);if(h>=0&&h<n)b[n-1-h]++});
+  const mx=Math.max(1,...b), s=document.createElementNS(NS,'svg');
+  s.setAttribute('viewBox','0 0 120 30');s.setAttribute('class','spark');s.setAttribute('preserveAspectRatio','none');
+  b.forEach((v,i)=>{const r=document.createElementNS(NS,'rect'),h=Math.max(2,v/mx*28);
+    r.setAttribute('x',i*10+1);r.setAttribute('width',8);r.setAttribute('y',30-h);r.setAttribute('height',h);r.setAttribute('rx',1.5);
+    r.setAttribute('fill',v?COLORS[t]:'#1f2b45');s.append(r)});
+  return s;
+}
+
+function signal(rssi,on){
+  const lv=!on||rssi==null?0:rssi>-60?3:rssi>-75?2:1, w=el('div',null,'sig');
+  [8,12,16].forEach((h,i)=>{const s=el('span');s.style.height=h+'px';if(i<lv)s.className='f';w.append(s)});
+  if(on&&rssi!=null)w.append(' '+rssi+' dBm');
+  return w;
+}
+
+function renderTiles(){
+  const box=$('tiles');box.replaceChildren();
+  const today=dayKey(Date.now());
+  TOWERS.forEach(t=>{
+    const d=dev[t],on=isOn(t),mine=log.filter(e=>e.tower===t),last=mine[0];
+    const c=el('div',null,'card tile '+(on?'up':'off'));
+    const th=el('div',null,'th');th.append(el('b',t),signal(d.rssi,on));
+    c.append(th,el('span',on?'ONLINE':'OFFLINE','badge'),el('div','KARTU TERAKHIR','who'));
+    c.lastChild.style.margin='12px 0 2px';
+    c.append(last?el('div',names[last.uid]||'Belum terdaftar','nm'+(names[last.uid]?'':' none')):el('div','-','nm none'));
+    const st=el('div',null,'stats');
+    [['SCAN HARI INI',String(mine.filter(e=>dayKey(e.t)===today).length),''],['TERAKHIR AKTIF',d.seen?fmtHM(d.seen):'-','sm']].forEach(([l,v,k])=>{
+      const s=el('div',null,'stat');s.append(el('small',l),el('b',v,k));st.append(s)});
+    c.append(st,spark(t),el('div','AKTIVITAS 12 JAM TERAKHIR','cap'));
+    box.append(c);
+  });
+  $('cnt').textContent=log.filter(e=>dayKey(e.t)===today).length+' SCAN HARI INI';
+}
+
+function renderRows(){
+  const tb=$('rows');tb.replaceChildren();
+  const list=log.filter(e=>!filter||e.tower===filter).slice(0,100);
+  $('empty').style.display=list.length?'none':'block';
+  list.forEach(e=>{
+    const tr=el('tr'),td=el('td');
+    if(names[e.uid]){const a=el('button',names[e.uid],'lnk');a.type='button';a.onclick=()=>openProfile(e.uid);td.append(a)}else td.append(el('span','Belum terdaftar','muted'));
+    const b=el('button',names[e.uid]?'UBAH':'BERI NAMA');b.type='button';b.onclick=()=>nameTag(e.uid);td.append(b);
+    const tw=el('td');tw.append(el('span',e.tower,'tw'));
+    tr.append(td,tw,el('td',fmtTime(e.t)),el('td',e.uid,'uid'));tb.append(tr);
+  });
+  renderProfiles();
+}
+
+function renderChips(){
+  const w=$('chips');w.replaceChildren();
+  ['',...TOWERS].forEach(t=>{
+    const b=el('button',t||'Semua','chip'+(filter===t?' on':''));b.type='button';
+    b.onclick=()=>{filter=t;renderChips();renderRows()};w.append(b);
+  });
+}
+
+const ini=n=>n.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const btn=(txt,fn,cls)=>{const b=el('button',txt,cls||'');b.type='button';b.onclick=fn;return b};
+const nameTag=uid=>openForm(uid);
+const showDlg=()=>{const d=$('dlg');if(!d.open)d.showModal()};
+
+function pubCards(force){
+  // Kirim daftar UID terdaftar (retained) agar ESP32 tahu kartu mana yang dikenal
+  const ids=Object.keys(names);
+  if(force&&sheetURL)sheetPost({action:'cards',cards:names}).catch(()=>{});
+  if(!client||!client.connected||(!force&&!ids.length))return;
+  client.publish(prefix+'/cards',ids.join(','),{retain:true,qos:1});
+}
+
+function renderProfiles(){
+  const box=$('profiles');box.replaceChildren();
+  const ids=Object.keys(names).sort((a,b)=>names[a].localeCompare(names[b],'id'));
+  $('noprof').style.display=ids.length?'none':'block';
+  ids.forEach(uid=>{
+    const taps=log.filter(e=>e.uid===uid),last=taps[0];
+    const b=btn(null,()=>openProfile(uid),'prof');
+    const d=el('div');
+    d.append(el('b',names[uid]),el('small',taps.length+' tap'+(last?', terakhir di '+last.tower+' '+fmtHM(last.t):', belum pernah tap')));
+    b.append(el('div',ini(names[uid]),'av'),d);box.append(b);
+  });
+}
+
+function openProfile(uid){
+  if(!names[uid])return;
+  const d=$('dlg');d.replaceChildren();
+  const taps=log.filter(e=>e.uid===uid);
+  const h=el('div',null,'dh'),t=el('div');
+  t.append(el('b',names[uid]),el('small','UID '+uid));
+  h.append(el('div',ini(names[uid]),'av'),t);
+  const body=el('div',null,'dbody'),sum=el('div',null,'sum');
+  sum.append(el('span',taps.length+' total tap','pill'));
+  TOWERS.forEach(tw=>{const n=taps.filter(e=>e.tower===tw).length;if(n)sum.append(el('span',tw+': '+n,'pill'))});
+  body.append(sum);
+  if(!taps.length){body.append(el('div','Kartu ini belum pernah di-tap.','empty'))}
+  else{
+    const tb=el('table'),hd=el('tr');
+    ['RUANGAN / TOWER','WAKTU'].forEach(x=>hd.append(el('th',x)));
+    const th=el('thead');th.append(hd);tb.append(th);
+    const bd=el('tbody');
+    taps.forEach(e=>{const tr=el('tr'),c=el('td');c.append(el('span',e.tower,'tw'));tr.append(c,el('td',fmtTime(e.t)));bd.append(tr)});
+    tb.append(bd);body.append(tb);
+  }
+  const f=el('div',null,'df');
+  f.append(
+    btn('HAPUS PROFIL',()=>{if(confirm('Hapus profil '+names[uid]+'? Riwayat tap tetap tersimpan.')){delete names[uid];put('names',names);pubCards(true);d.close();renderRows();renderTiles()}},'danger'),
+    btn('UBAH NAMA',()=>openForm(uid)),
+    btn('TUTUP',()=>d.close()));
+  d.append(h,body,f);showDlg();
+}
+
+function openForm(uid){
+  const d=$('dlg');d.replaceChildren();
+  const edit=!!(uid&&names[uid]);
+  const unk=[...new Set(log.map(e=>e.uid))].filter(u=>!names[u]);
+  const body=el('div',null,'dbody');
+  body.append(el('h3',edit?'Ubah nama kartu':'Daftarkan kartu'));
+  const i1=el('input'),i2=el('input'),dl=el('datalist'),err=el('div',null,'err');
+  i1.value=uid||'';i1.readOnly=edit;i1.placeholder='Contoh: 04A3B2C1';i1.setAttribute('list','unk');
+  dl.id='unk';unk.forEach(u=>{const o=el('option');o.value=u;dl.append(o)});
+  i2.value=names[uid]||'';i2.placeholder='Contoh: Budi Santoso';i2.maxLength=40;
+  body.append(el('label','UID KARTU'),i1,dl,el('label','NAMA PEMILIK'),i2,err);
+  if(!edit)body.append(el('div','Kartu yang pernah di-tap tetapi belum bernama muncul sebagai saran di kolom UID.','cap'));
+  const save=()=>{
+    const u=i1.value.replace(/[\s:-]/g,'').toUpperCase(),n=i2.value.trim();
+    if(!u){err.textContent='Isi UID kartu.';return}
+    if(!/^[0-9A-F]+$/.test(u)){err.textContent='UID hanya berisi angka 0-9 dan huruf A-F.';return}
+    if(!n){err.textContent='Isi nama pemilik.';return}
+    if(!edit&&names[u]){err.textContent='UID ini sudah terdaftar atas nama '+names[u]+'.';return}
+    names[u]=n;put('names',names);pubCards(true);renderRows();renderTiles();openProfile(u);
+  };
+  i2.onkeydown=e=>{if(e.key==='Enter')save()};
+  const f=el('div',null,'df');
+  f.append(btn('BATAL',()=>edit?openProfile(uid):d.close()),btn('SIMPAN',save));
+  d.append(body,f);showDlg();(edit?i2:i1).focus();
+}
+
+function onScan(tower,msg){
+  let o;try{o=JSON.parse(msg)}catch{return}
+  if(!o.uid||!TOWERS.includes(tower))return;
+  const t=o.ts>0?o.ts*1000:Date.now();
+  if(log.slice(0,50).some(e=>e.uid===o.uid&&e.tower===tower&&Math.abs(e.t-t)<5000))return;
+  log.unshift({uid:String(o.uid),tower,t});
+  log=log.slice(0,1000);put('log',log);
+  dev[tower].seen=Date.now();
+  renderRows();renderTiles();
+}
+
+function onStatus(tower,msg){
+  if(!TOWERS.includes(tower))return;
+  let o;try{o=JSON.parse(msg)}catch{return}
+  dev[tower].state=o.state==='online'?'online':'offline';
+  if(o.state==='online'){dev[tower].seen=Date.now();dev[tower].rssi=o.rssi??null}
+  renderTiles();
+}
+
+const setSheet=(ok,txt)=>{$('sheetp').classList.toggle('live',ok);$('sheetTxt').textContent=txt};
+async function sheetGet(action){
+  const r=await fetch(sheetURL+'?action='+action+'&token='+encodeURIComponent(sheetToken));
+  return r.json();
+}
+async function sheetPost(obj){
+  const r=await fetch(sheetURL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...obj,token:sheetToken})});
+  return r.json();
+}
+function mergeLog(rows){
+  rows.forEach(r=>{
+    if(!r.uid||!TOWERS.includes(r.tower)||!(r.t>0))return;
+    if(!log.some(e=>e.tower===r.tower&&e.uid===r.uid&&Math.abs(e.t-r.t)<5000))log.push({uid:String(r.uid),tower:r.tower,t:r.t});
+  });
+  log.sort((a,b)=>b.t-a.t);log=log.slice(0,1000);put('log',log);
+}
+async function syncFromSheet(){
+  if(!sheetURL){setSheet(false,'SHEET: BELUM DIATUR');return}
+  try{
+    const c=await sheetGet('cards');
+    if(!c.ok)throw 0;
+    if(Object.keys(c.cards).length){names=c.cards;put('names',names);pubCards(false)}
+    else if(Object.keys(names).length)sheetPost({action:'cards',cards:names}).catch(()=>{});
+    const l=await sheetGet('log');
+    if(!l.ok)throw 0;
+    mergeLog(l.rows);
+    setSheet(true,'SHEET OK');
+  }catch(e){setSheet(false,'SHEET ERROR')}
+  renderRows();renderTiles();
+}
+
+function start(){
+  const setConn=(ok,txt)=>{$('conn').classList.toggle('live',ok);$('connTxt').textContent=txt};
+  if(!bHost){setConn(false,'BROKER BELUM DIATUR');return}
+  const c=client=mqtt.connect('wss://'+bHost+':'+bPort+'/mqtt',{username:bUser,password:bPass,reconnectPeriod:3000,clientId:'dash-'+Math.random().toString(16).slice(2,10)});
+  c.on('connect',()=>{setConn(true,'LIVE');c.subscribe([prefix+'/+/scan',prefix+'/+/status']);pubCards(false)});
+  c.on('reconnect',()=>setConn(false,'MENYAMBUNG ULANG'));
+  c.on('offline',()=>setConn(false,'BROKER PUTUS'));
+  c.on('error',()=>setConn(false,'GAGAL TERHUBUNG'));
+  c.on('message',(topic,payload)=>{
+    const p=topic.split('/'),kind=p[p.length-1],tower=p[p.length-2],msg=payload.toString();
+    if(kind==='scan')onScan(tower,msg);else if(kind==='status')onStatus(tower,msg);
+  });
+}
+
+$('cfg').onclick=()=>{
+  const v=prompt('Topik harus sama dengan TOPIC_PREFIX di kode Arduino:',prefix);
+  if(v&&v.trim()&&v.trim()!==prefix){put('prefix',v.trim());location.reload()}
+};
+$('broker').onclick=()=>{
+  const h=prompt('Alamat (Address) deployment EMQX, lengkap, contoh: abc123.ala.asia-southeast1.emqxsl.com',bHost);
+  if(h===null)return;
+  const m=h.trim().replace(/^[a-z]+:\/\//i,'').replace(/\/.*$/,'').split(':');
+  if(m[0].split('.').length<3){alert('Alamat belum lengkap. Salin seluruh Address dari halaman Overview deployment, bukan hanya emqxsl.com.');return}
+  const u=prompt('Username:',bUser);
+  if(u===null)return;
+  const w=prompt('Password:',bPass);
+  if(w===null)return;
+  put('bHost',m[0]);put('bPort',m[1]||'8084');put('bUser',u.trim());put('bPass',w);
+  location.reload();
+};
+$('sheet').onclick=()=>{
+  const u=prompt('URL Web App Google Apps Script (berakhiran /exec):',sheetURL);
+  if(u===null)return;
+  const t=prompt('Token (sama dengan TOKEN di Code.gs):',sheetToken);
+  if(t===null)return;
+  put('sheetURL',u.trim());put('sheetToken',t.trim());location.reload();
+};
+$('add').onclick=()=>openForm('');
+$('dlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+$('clear').onclick=()=>{if(confirm('Hapus riwayat di browser ini? (Data di Google Sheet tidak dihapus.)')){log=[];put('log',log);renderRows();renderTiles()}};
+$('csv').onclick=()=>{
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const rows=['Nama,Tower,Waktu,UID'].concat(log.map(e=>[q(names[e.uid]||''),q(e.tower),q(fmtTime(e.t)),q(e.uid)].join(',')));
+  const a=el('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv'}));
+  a.download='absensi-tower.csv';a.click();
+};
+
+renderChips();renderTiles();renderRows();start();
+setInterval(renderTiles,5000);
+syncFromSheet();setInterval(syncFromSheet,60000);
+</script>
+<script>
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
